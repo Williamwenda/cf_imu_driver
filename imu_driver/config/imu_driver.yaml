@@ -1,0 +1,53 @@
+# imu_driver parameters
+# ---------------------------------------------------------------------------
+# Load (this file is the launch default):
+#     ros2 launch imu_driver imu_driver.launch.py
+# Use your own copy:
+#     ros2 launch imu_driver imu_driver.launch.py config:=/abs/path/to/your.yaml
+#
+# The /** wildcard applies these to the imu_appchannel_driver node regardless of
+# its namespace / remapped name.
+# ---------------------------------------------------------------------------
+
+/**:
+  ros__parameters:
+
+    # ---- Connection ----
+    uri: "usb://0"              # cflib link URI, e.g. usb://0 or radio://0/80/2M
+
+    # ---- Output ----
+    topic: "imu/data_raw"       # sensor_msgs/Imu output topic
+    frame_id: "crazyflie_imu"   # frame_id stamped into the message header
+
+    # ======================================================================
+    # MAIN SWITCH: how each sample is timestamped
+    #   "servo"   - drift-tracked Kalman map of the CF clock onto ROS time.
+    #               Jitter-free dt AND stays locked to the host clock over long
+    #               runs. Best when fusing with another host-clocked sensor
+    #               (e.g. a lidar). Enables the clock reporting below.
+    #   "onboard" - single offset anchored at the first packet. Jitter-free dt,
+    #               but drifts from the host clock (~0.5 ms/s on this unit).
+    #   "host"    - stamp with host arrival time. Same clock domain as other
+    #               host sensors, but adds ~ms USB/scheduling jitter.
+    # ======================================================================
+    clock_sync: "servo"
+
+    # ---- Measurement covariances (diagonal; 0.0 = "unknown but present") ----
+    linear_acceleration_covariance: 0.0
+    angular_velocity_covariance: 0.0
+
+    # ---- Startup robustness ----
+    # Drop packets for this long after connect to flush the stale USB/CRTP buffer
+    # burst (old timestamps) before timestamping begins. 0 disables.
+    clock_warmup: 0.5           # [s]
+
+    # ---- Clock-servo reporting (used only when clock_sync: "servo") ----
+    # Period for the "clock servo: drift=... skew=..." log line and the
+    # ~/diag/clock_drift_ms and ~/diag/clock_skew_ppm topics. 0 disables logging.
+    clock_report_interval: 2.0  # [s]
+
+    # ---- Clock-servo tuning (advanced; defaults are sensible) ----
+    clock_meas_noise_ms: 0.5       # host-arrival jitter, 1-sigma [ms]
+    clock_offset_walk_ms: 0.1      # offset random-walk per sqrt-second [ms]
+    clock_skew_walk_ppm: 0.05      # skew random-walk per sqrt-second [ppm]
+    clock_outlier_gate_sigma: 4.0  # reject packets arriving > N-sigma late
